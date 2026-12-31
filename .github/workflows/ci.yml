@@ -50,7 +50,8 @@ jobs:
           $rustcVer     = (rustc --version)
           $shortSha     = "${{ github.sha }}".Substring(0, 7)
 
-          $summary = [System.Collections.Generic.List[string]]::new()$summary.Add("## CI Summary — ``agy-top``")
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add("## CI Summary — ``agy-top``")
           $summary.Add("")
           $summary.Add("| Konteks | Detail |")
           $summary.Add("| :--- | :--- |")
