@@ -4,7 +4,7 @@ mod ui;
 mod watcher;
 
 use app::App;
-use crossterm::event::{self, Event, KeyCode};
+use crossterm::event::{self, Event, KeyCode, KeyEventKind};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -43,9 +43,26 @@ fn main() -> io::Result<()> {
 
         if event::poll(Duration::from_millis(250))? {
             if let Event::Key(key) = event::read()? {
+                if key.kind != KeyEventKind::Press {
+                    continue;
+                }
                 match key.code {
                     KeyCode::Char('q') | KeyCode::Char('Q') => app.should_quit = true,
+                    KeyCode::Esc => {
+                        if app.show_help {
+                            app.show_help = false;
+                        } else {
+                            app.should_quit = true;
+                        }
+                    }
+                    KeyCode::Char('?') => app.show_help = !app.show_help,
                     KeyCode::Char('r') | KeyCode::Char('R') => app.reset_local_counts(),
+                    KeyCode::Char('t') | KeyCode::Char('T') => app.next_theme(),
+                    KeyCode::Char('f') | KeyCode::Char('F') => app.cycle_filter(),
+                    KeyCode::Char(' ') => app.feed_paused = !app.feed_paused,
+                    KeyCode::Tab => app.toggle_pane(),
+                    KeyCode::Down | KeyCode::Char('j') => app.select_next_model(),
+                    KeyCode::Up | KeyCode::Char('k') => app.select_prev_model(),
                     KeyCode::Char('0') => app.inspected_slot = None,
                     KeyCode::Char(c) if ('1'..='5').contains(&c) => {
                         app.inspected_slot = c.to_digit(10).map(|d| d as usize);

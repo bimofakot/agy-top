@@ -2,7 +2,7 @@
 # Antigravity CLI (agy) — Dynamic Multi-Project Key Manager + agy-top Integration
 # ==============================================================================
 $script:AgyDir         = "$env:USERPROFILE\.gemini\antigravity-cli"
-$script:AgyVaultPath   = "$script:AgyDir\aistudio-keys.json"
+$script:AgyVaultPath   = "$script:AgyDir\api-keys.json"
 $script:AgySessionPath = "$script:AgyDir\active-session.json"
 
 function Get-AgyVault {
@@ -98,15 +98,15 @@ function agy-set {
     $lama = if ($map.ContainsKey($Nomor)) { $map[$Nomor] } else { [PSCustomObject]@{ Project = ""; Akun = ""; Key = "" } }
 
     if (-not $Project) {
-        $inProj = Read-Host "Nama Project AI Studio [$($lama.Project)]"
+        $inProj = Read-Host "Nama Project [$($lama.Project)]"
         $Project = if ($inProj) { $inProj } else { $lama.Project }
     }
     if (-not $Akun) {
-        $inAkun = Read-Host "Akun Google [$($lama.Akun)]"
+        $inAkun = Read-Host "Akun / Label [$($lama.Akun)]"
         $Akun = if ($inAkun) { $inAkun } else { $lama.Akun }
     }
     if (-not $Key) {
-        $inKey = Read-Host "API Key AI Studio (kosongkan jika tidak diubah)"
+        $inKey = Read-Host "API Key (kosongkan jika tidak diubah)"
         $Key = if ($inKey) { $inKey.Trim() } else { $lama.Key }
     }
 
@@ -138,7 +138,10 @@ function agy-del {
 }
 
 function agy-edit {
-    if (-not (Test-Path $script:AgyVaultPath)) { Save-AgyVault @{} }
+    if (-not (Test-Path $script:AgyVaultPath)) {
+        $existing = Get-AgyVault
+        Save-AgyVault $existing
+    }
     $npp = "C:\Program Files\Notepad++\notepad++.exe"
     if (Test-Path $npp) {
         & $npp $script:AgyVaultPath
@@ -148,7 +151,7 @@ function agy-edit {
 }
 
 function agy-help {
-    Write-Host "`n=== ANTIGRAVITY CLI (AI STUDIO KEY MANAGER) ===" -ForegroundColor Cyan
+    Write-Host "`n=== ANTIGRAVITY CLI (MULTI-KEY MANAGER) ===" -ForegroundColor Cyan
     $map = Get-AgyVault
     if ($map.Count -eq 0) {
         Write-Host "  Belum ada key terdaftar. Ketik 'agy-set 1' untuk menambahkan." -ForegroundColor Yellow
@@ -159,7 +162,7 @@ function agy-help {
             [PSCustomObject]@{
                 Perintah    = "agy$k"
                 NamaProject = $item.Project
-                AkunGoogle  = $item.Akun
+                AkunLabel   = $item.Akun
                 KeyPreview  = $preview
             }
         }

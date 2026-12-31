@@ -2,8 +2,11 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,19 +16,57 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read version & check existing tag
+        id: meta
+        shell: pwsh
+        run: |
+          $match = Select-String -Path "Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $version = $match.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $exists = git ls-remote --tags origin "refs/tags/$tag"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($exists) {
+            "should_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "Tag $tag sudah ada. Lewati proses rilis otomatis."
+          } else {
+            "should_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "Tag $tag belum ada. Memulai rilis otomatis..."
+          }
+
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.meta.outputs.should_release == 'true'
+
       - name: Build release binary
+        if: steps.meta.outputs.should_release == 'true'
         run: cargo build --release
+
       - name: Prepare artifacts & SHA256
+        if: steps.meta.outputs.should_release == 'true'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "target\release\agy-top.exe" "dist\agy-top.exe"
           $hash = (Get-FileHash "dist\agy-top.exe" -Algorithm SHA256).Hash.ToLower()
           "$hash  agy-top.exe" | Out-File -FilePath "dist\checksums.txt" -Encoding ascii
+
+      - name: Create & push git tag
+        if: steps.meta.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a $tag -m "Release $tag"
+          git push origin $tag
+
       - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
           files: |
             dist/agy-top.exe
             dist/checksums.txt

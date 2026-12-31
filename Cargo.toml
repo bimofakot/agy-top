@@ -1,8 +1,8 @@
 [package]
 name = "agy-top"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
-description = "Real-time terminal monitor (TUI) for Google Antigravity CLI & AI Studio multi-project quotas"
+description = "Real-time terminal monitor (TUI) for Google Antigravity CLI & multi-project API key quotas"
 license = "MIT"
 repository = "https://github.com/bimofakot/agy-top"
 keywords = ["tui", "antigravity", "gemini", "monitor", "ratatui"]
@@ -24,3 +24,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[build-dependencies]
+winresource = "0.1"

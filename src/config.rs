@@ -50,7 +50,7 @@ pub fn desktop_log_path() -> PathBuf {
 }
 
 pub fn load_slots() -> BTreeMap<usize, KeySlot> {
-    let path = agy_cli_dir().join("aistudio-keys.json");
+    let path = agy_cli_dir().join("api-keys.json");
     let Ok(raw) = fs::read_to_string(path) else {
         return BTreeMap::new();
     };

@@ -33,7 +33,12 @@ fn latest_cli_log(dir: &Path) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
-pub fn parse_glog_line(line: &str, model_re: &Regex) -> Option<LogEvent> {
+pub fn parse_glog_line(
+    line: &str,
+    model_re: &Regex,
+    retry_re: &Regex,
+    quota_re: &Regex,
+) -> Option<LogEvent> {
     let trimmed = line.trim();
     if trimmed.is_empty() {
         return None;
@@ -42,14 +47,32 @@ pub fn parse_glog_line(line: &str, model_re: &Regex) -> Option<LogEvent> {
         return Some(LogEvent::ModelChanged(cap[1].to_string()));
     }
     let lower = trimmed.to_lowercase();
-    if lower.contains("429") || lower.contains("resource_exhausted") {
+    if lower.contains("error 429")
+        || lower.contains("resource_exhausted")
+        || lower.contains("exceeded your current quota")
+    {
         let model = extract_model_hint(&lower);
+        let retry_secs = retry_re
+            .captures(trimmed)
+            .and_then(|cap| cap.get(1))
+            .and_then(|m| m.as_str().parse::<u64>().ok());
+        let quota_limit = quota_re
+            .captures(trimmed)
+            .and_then(|cap| cap.get(1))
+            .and_then(|m| m.as_str().parse::<u64>().ok());
         return Some(LogEvent::RateLimit429 {
             model,
+            retry_secs,
+            quota_limit,
             raw: strip_glog_prefix(trimmed),
         });
     }
-    if lower.contains("503") || lower.contains("unavailable") && lower.contains("demand") {
+    let is_503 = lower.contains("error 503")
+        || lower.contains("http 503")
+        || lower.contains("http/1.1 503")
+        || lower.contains("503 service unavailable")
+        || (lower.contains("unavailable") && lower.contains("demand"));
+    if is_503 {
         let model = extract_model_hint(&lower);
         return Some(LogEvent::Unavailable503 {
             model,
@@ -58,6 +81,9 @@ pub fn parse_glog_line(line: &str, model_re: &Regex) -> Option<LogEvent> {
     }
     if lower.contains("cli program exited") {
         return Some(LogEvent::SessionExit(strip_glog_prefix(trimmed)));
+    }
+    if lower.contains("sending user message") || lower.contains("generate_content") {
+        return Some(LogEvent::Info(strip_glog_prefix(trimmed)));
     }
     None
 }
@@ -88,6 +114,8 @@ pub fn start_watcher() -> Receiver<LogUpdate> {
         let log_dir = agy_cli_log_dir();
         let desktop_log = desktop_log_path();
         let model_re = Regex::new(r#"label="([^"]+)""#).unwrap();
+        let retry_re = Regex::new(r"(?i)retryDelay\s*:\s*(\d+)\s*s").unwrap();
+        let quota_re = Regex::new(r"(?i)quotaValue\s*:\s*(\d+)").unwrap();
 
         let (fs_tx, fs_rx) = mpsc::channel::<notify::Result<Event>>();
         let mut _watcher: Option<RecommendedWatcher> = notify::recommended_watcher(fs_tx).ok();
@@ -130,7 +158,9 @@ pub fn start_watcher() -> Receiver<LogUpdate> {
                                         break;
                                     }
                                     offset += n as u64;
-                                    if let Some(ev) = parse_glog_line(&line, &model_re) {
+                                    if let Some(ev) =
+                                        parse_glog_line(&line, &model_re, &retry_re, &quota_re)
+                                    {
                                         batch.push(ev);
                                     }
                                     line.clear();
@@ -154,4 +184,63 @@ pub fn start_watcher() -> Receiver<LogUpdate> {
         }
     });
     rx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn regexes() -> (Regex, Regex, Regex) {
+        (
+            Regex::new(r#"label="([^"]+)""#).unwrap(),
+            Regex::new(r"(?i)retryDelay\s*:\s*(\d+)\s*s").unwrap(),
+            Regex::new(r"(?i)quotaValue\s*:\s*(\d+)").unwrap(),
+        )
+    }
+
+    #[test]
+    fn parses_429_with_retry_delay_and_quota_value() {
+        let (model_re, retry_re, quota_re) = regexes();
+        let line = r#"E0101 02:54:00.000000 123] Error 429: RESOURCE_EXHAUSTED model:gemini-3.8-flash quotaValue:20 retryDelay:47645s"#;
+        match parse_glog_line(line, &model_re, &retry_re, &quota_re) {
+            Some(LogEvent::RateLimit429 {
+                model,
+                retry_secs,
+                quota_limit,
+                ..
+            }) => {
+                assert_eq!(model, "3.8 Flash");
+                assert_eq!(retry_secs, Some(47645));
+                assert_eq!(quota_limit, Some(20));
+            }
+            other => panic!("expected RateLimit429, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn ignores_false_positive_503_in_log_id() {
+        let (model_re, retry_re, quota_re) = regexes();
+        let line = "I0101 02:50:00.000000 503] Tool confirmation for conversation abc";
+        assert!(parse_glog_line(line, &model_re, &retry_re, &quota_re).is_none());
+    }
+
+    #[test]
+    fn parses_real_503_error() {
+        let (model_re, retry_re, quota_re) = regexes();
+        let line = "E0101 02:51:00.000000 100] Error 503 Service Unavailable for gemini-3.6-flash";
+        match parse_glog_line(line, &model_re, &retry_re, &quota_re) {
+            Some(LogEvent::Unavailable503 { model, .. }) => assert_eq!(model, "3.6 Flash"),
+            other => panic!("expected Unavailable503, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn parses_active_request_as_info() {
+        let (model_re, retry_re, quota_re) = regexes();
+        let line = "I0101 02:52:00.000000 503] Sending user message to conversation";
+        assert!(matches!(
+            parse_glog_line(line, &model_re, &retry_re, &quota_re),
+            Some(LogEvent::Info(_))
+        ));
+    }
 }

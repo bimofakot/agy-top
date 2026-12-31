@@ -1,0 +1,12 @@
+{
+  "1": {
+    "Project": "my-project-1",
+    "Akun": "account-1@example.com",
+    "Key": "YOUR_API_KEY_HERE"
+  },
+  "2": {
+    "Project": "my-project-2",
+    "Akun": "account-2@example.com",
+    "Key": "YOUR_API_KEY_HERE"
+  }
+}

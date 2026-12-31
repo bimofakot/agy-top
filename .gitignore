@@ -11,7 +11,7 @@ Cargo.lock
 *.sha256
 
 # Local Secrets & Antigravity Runtime Data
-aistudio-keys.json
+api-keys.json
 active-session.json
 *.log
 *.env
