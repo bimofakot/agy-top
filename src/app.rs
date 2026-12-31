@@ -49,7 +49,9 @@ pub enum LogEvent {
     RateLimit429 { model: String, raw: String },
     Unavailable503 { model: String, raw: String },
     SessionExit(String),
+    #[allow(dead_code)]
     Info(String),
+}nfo(String),
 }
 
 pub struct App {
