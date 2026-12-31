@@ -46,8 +46,14 @@ impl ModelState {
 #[derive(Debug, Clone)]
 pub enum LogEvent {
     ModelChanged(String),
-    RateLimit429 { model: String, raw: String },
-    Unavailable503 { model: String, raw: String },
+    RateLimit429 {
+        model: String,
+        raw: String,
+    },
+    Unavailable503 {
+        model: String,
+        raw: String,
+    },
     SessionExit(String),
     #[allow(dead_code)]
     Info(String),
