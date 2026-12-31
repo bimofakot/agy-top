@@ -1,0 +1,19 @@
+name: Bug Report
+description: Laporkan masalah atau bug pada agy-top
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Deskripsi Masalah
+      placeholder: Jelaskan bug yang terjadi...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi agy-top & agy CLI
+      placeholder: "v0.0.1 / agy 1.6.7"
+    validations:
+      required: true

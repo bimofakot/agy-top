@@ -1,0 +1,12 @@
+name: Feature Request
+description: Usulkan fitur baru untuk agy-top
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan Fitur
+      placeholder: Jelaskan fitur yang diinginkan...
+    validations:
+      required: true

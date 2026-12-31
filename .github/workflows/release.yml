@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release binary
+        run: cargo build --release
+      - name: Prepare artifacts & SHA256
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target\release\agy-top.exe" "dist\agy-top.exe"
+          $hash = (Get-FileHash "dist\agy-top.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  agy-top.exe" | Out-File -FilePath "dist\checksums.txt" -Encoding ascii
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/agy-top.exe
+            dist/checksums.txt
+          generate_release_notes: true
