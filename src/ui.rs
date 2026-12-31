@@ -18,7 +18,11 @@ pub fn draw(f: &mut Frame, app: &App) {
     // Panel Atas: Sesi Aktif & Countdown Reset
     let (slot_lbl, proj, akun) = if let Some(sel) = app.inspected_slot {
         if let Some(s) = app.slots.get(&sel) {
-            (format!("agy{} (peek)", sel), s.project.clone(), s.akun.clone())
+            (
+                format!("agy{} (peek)", sel),
+                s.project.clone(),
+                s.akun.clone(),
+            )
         } else {
             (format!("agy{} (empty)", sel), "-".into(), "-".into())
         }

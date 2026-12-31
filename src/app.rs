@@ -4,12 +4,7 @@ use chrono_tz::America::Los_Angeles;
 use std::collections::{BTreeMap, VecDeque};
 use std::time::{Duration, Instant};
 
-pub const FREE_MODELS: [&str; 4] = [
-    "3.8 Flash",
-    "3.7 Flash",
-    "3.6 Flash",
-    "4 Hydrogen",
-];
+pub const FREE_MODELS: [&str; 4] = ["3.8 Flash", "3.7 Flash", "3.6 Flash", "4 Hydrogen"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModelHealth {
@@ -183,7 +178,10 @@ impl App {
     pub fn countdown_to_reset(&self) -> String {
         let now_utc: DateTime<Utc> = Utc::now();
         let now_pt = now_utc.with_timezone(&Los_Angeles);
-        let tomorrow_date = now_pt.date_naive().succ_opt().unwrap_or(now_pt.date_naive());
+        let tomorrow_date = now_pt
+            .date_naive()
+            .succ_opt()
+            .unwrap_or(now_pt.date_naive());
         let midnight = NaiveTime::from_hms_opt(0, 0, 0).unwrap();
         let next_pt = Los_Angeles
             .from_local_datetime(&tomorrow_date.and_time(midnight))
