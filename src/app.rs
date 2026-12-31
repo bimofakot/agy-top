@@ -51,7 +51,6 @@ pub enum LogEvent {
     SessionExit(String),
     #[allow(dead_code)]
     Info(String),
-}nfo(String),
 }
 
 pub struct App {

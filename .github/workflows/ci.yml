@@ -2,21 +2,106 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   check:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+
       - name: Check formatting
-        run: cargo fmt -- --check
+        id: fmt
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cargo fmt -- --check 2>&1 | Out-File -FilePath "$env:RUNNER_TEMP\fmt.log" -Encoding utf8
+          exit $LASTEXITCODE
+
       - name: Run clippy
-        run: cargo clippy --all-targets -- -D warnings
+        id: clippy
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cargo clippy --all-targets -- -D warnings 2>&1 | Out-File -FilePath "$env:RUNNER_TEMP\clippy.log" -Encoding utf8
+          exit $LASTEXITCODE
+
       - name: Run tests
-        run: cargo test
+        id: test
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cargo test 2>&1 | Out-File -FilePath "$env:RUNNER_TEMP\test.log" -Encoding utf8
+          exit $LASTEXITCODE
+
+      - name: Write Job Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $fmtStatus    = "${{ steps.fmt.outcome }}"
+          $clippyStatus = "${{ steps.clippy.outcome }}"
+          $testStatus   = "${{ steps.test.outcome }}"
+          $rustcVer     = (rustc --version)
+          $shortSha     = "${{ github.sha }}".Substring(0, 7)
+
+          $summary = @()$summary += "## CI Summary — ``agy-top``"
+          $summary += ""
+          $summary += "| Konteks | Detail |"
+          $summary += "| :--- | :--- |"
+          $summary += "| **Branch / Ref** | ``${{ github.ref_name }}`` |"
+          $summary += "| **Commit** | ``$shortSha`` |"
+          $summary += "| **Runner** | ``windows-latest`` |"
+          $summary += "| **Rust** | ``$rustcVer`` |"
+          $summary += ""
+          $summary += "| Pemeriksaan | Status |"
+          $summary += "| :--- | :--- |"
+          $summary += "| ``cargo fmt -- --check`` | $(if ($fmtStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
+          $summary += "| ``cargo clippy --all-targets -- -D warnings`` | $(if ($clippyStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
+          $summary += "| ``cargo test`` | $(if ($testStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
+          $summary += ""
+
+          $checks = @(
+            @{ Name = "cargo fmt -- --check"; Outcome = $fmtStatus; Log = "$env:RUNNER_TEMP\fmt.log" },
+            @{ Name = "cargo clippy --all-targets -- -D warnings"; Outcome = $clippyStatus; Log = "$env:RUNNER_TEMP\clippy.log" },
+            @{ Name = "cargo test"; Outcome = $testStatus; Log = "$env:RUNNER_TEMP\test.log" }
+          )
+
+          $failedLogs = @()
+          foreach ($c in$checks) {
+            if ($c.Outcome -ne 'success' -and (Test-Path$c.Log)) {
+              $content = Get-Content$c.Log -Raw
+              if (-not [string]::IsNullOrWhiteSpace($content)) {$failedLogs += "### ❌ Error: $($c.Name)"
+                $failedLogs += '```text'
+                $failedLogs += "Repo   : ${{ github.repository }}"
+                $failedLogs += "Ref    : ${{ github.ref_name }} ($shortSha)"
+                $failedLogs += "Rust   : $rustcVer"
+                $failedLogs += "Step   : $($c.Name)"
+                $failedLogs += "---"
+                $failedLogs += $content.TrimEnd()$failedLogs += '```'
+                $failedLogs += ""
+              }
+            }
+          }
+
+          if ($failedLogs.Count -gt 0) {
+            $summary += "## Detail Error (Siap Copy-Paste)"
+            $summary += ""
+            $summary += $failedLogs
+          } else {
+            $summary += "> ✅ Semua pemeriksaan lolos tanpa error."
+          }
+
+          $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Fail job if any check failed
+        if: steps.fmt.outcome == 'failure' || steps.clippy.outcome == 'failure' || steps.test.outcome == 'failure'
+        shell: pwsh
+        run: |
+          Write-Error "Satu atau lebih pemeriksaan CI gagal. Lihat Job Summary untuk detail siap copy-paste."
+          exit 1
