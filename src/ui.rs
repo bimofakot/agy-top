@@ -2,9 +2,7 @@ use crate::app::{ActivePane, App, FeedFilter, ModelHealth};
 use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{
-    Block, BorderType, Borders, Clear, List, ListItem, Paragraph, Wrap,
-};
+use ratatui::widgets::{Block, BorderType, Borders, Clear, List, ListItem, Paragraph, Wrap};
 use ratatui::Frame;
 
 const MIN_WIDTH: u16 = 38;
@@ -78,9 +76,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         let msg = Paragraph::new(vec![
             Line::from(Span::styled(
                 "Terminal terlalu kecil",
-                Style::default()
-                    .fg(theme.warn)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
             )),
             Line::from(format!(
                 "Saat ini: {}x{}  |  Min: {}x{}",
@@ -178,11 +174,7 @@ fn draw_header(f: &mut Frame, app: &App, theme: Theme, area: Rect) {
         Line::from(vec![
             Span::styled("Reset: ", Style::default().fg(theme.label)),
             Span::styled(
-                format!(
-                    "{} ({})",
-                    app.countdown_to_reset(),
-                    app.reset_wib_label()
-                ),
+                format!("{} ({})", app.countdown_to_reset(), app.reset_wib_label()),
                 Style::default().fg(theme.warn),
             ),
         ]),
@@ -415,15 +407,13 @@ fn draw_help_popup(f: &mut Frame, theme: Theme, area: Rect) {
         ]),
     ];
 
-    let block = Paragraph::new(lines)
-        .wrap(Wrap { trim: true })
-        .block(
-            Block::default()
-                .title(" Pintasan Keyboard ")
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .border_style(Style::default().fg(theme.accent)),
-        );
+    let block = Paragraph::new(lines).wrap(Wrap { trim: true }).block(
+        Block::default()
+            .title(" Pintasan Keyboard ")
+            .borders(Borders::ALL)
+            .border_type(BorderType::Rounded)
+            .border_style(Style::default().fg(theme.accent)),
+    );
     f.render_widget(block, popup);
 }
 
@@ -440,10 +430,7 @@ fn render_braille_rpm(app: &App, theme: Theme, width: usize) -> Line<'static> {
     let mut spans = Vec::with_capacity(cols);
     for pair in slice.chunks(2) {
         let l = scale_level(pair[0], max_val);
-        let r = pair
-            .get(1)
-            .map(|&v| scale_level(v, max_val))
-            .unwrap_or(l);
+        let r = pair.get(1).map(|&v| scale_level(v, max_val)).unwrap_or(l);
         let ch = braille_char(l, r);
         let peak = l.max(r);
         let color = if peak >= 4 {

@@ -203,9 +203,7 @@ impl App {
                         m.quota_limit = quota_limit;
                     }
                 }
-                let limit_tag = quota_limit
-                    .map(|l| format!("/{}", l))
-                    .unwrap_or_default();
+                let limit_tag = quota_limit.map(|l| format!("/{}", l)).unwrap_or_default();
                 self.push_event(format!(
                     "[429] {} ({}s{}) | {}",
                     model,
