@@ -50,21 +50,21 @@ jobs:
           $rustcVer     = (rustc --version)
           $shortSha     = "${{ github.sha }}".Substring(0, 7)
 
-          $summary = @()$summary += "## CI Summary — ``agy-top``"
-          $summary += ""
-          $summary += "| Konteks | Detail |"
-          $summary += "| :--- | :--- |"
-          $summary += "| **Branch / Ref** | ``${{ github.ref_name }}`` |"
-          $summary += "| **Commit** | ``$shortSha`` |"
-          $summary += "| **Runner** | ``windows-latest`` |"
-          $summary += "| **Rust** | ``$rustcVer`` |"
-          $summary += ""
-          $summary += "| Pemeriksaan | Status |"
-          $summary += "| :--- | :--- |"
-          $summary += "| ``cargo fmt -- --check`` | $(if ($fmtStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
-          $summary += "| ``cargo clippy --all-targets -- -D warnings`` | $(if ($clippyStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
-          $summary += "| ``cargo test`` | $(if ($testStatus -eq 'success') { '✅ PASS' } else { '❌ FAIL' }) |"
-          $summary += ""
+          $summary = [System.Collections.Generic.List[string]]::new()$summary.Add("## CI Summary — ``agy-top``")
+          $summary.Add("")
+          $summary.Add("| Konteks | Detail |")
+          $summary.Add("| :--- | :--- |")
+          $summary.Add("| **Branch / Ref** | ``${{ github.ref_name }}`` |")
+          $summary.Add("| **Commit** | ``$shortSha`` |")
+          $summary.Add("| **Runner** | ``windows-latest`` |")
+          $summary.Add("| **Rust** | ``$rustcVer`` |")
+          $summary.Add("")
+          $summary.Add("| Pemeriksaan | Status |")
+          $summary.Add("| :--- | :--- |")
+          $summary.Add("| ``cargo fmt -- --check`` | $(if ($fmtStatus -eq 'success') { 'PASS' } else { 'FAIL' }) |")
+          $summary.Add("| ``cargo clippy --all-targets -- -D warnings`` | $(if ($clippyStatus -eq 'success') { 'PASS' } else { 'FAIL' }) |")
+          $summary.Add("| ``cargo test`` | $(if ($testStatus -eq 'success') { 'PASS' } else { 'FAIL' }) |")
+          $summary.Add("")
 
           $checks = @(
             @{ Name = "cargo fmt -- --check"; Outcome = $fmtStatus; Log = "$env:RUNNER_TEMP\fmt.log" },
@@ -72,29 +72,30 @@ jobs:
             @{ Name = "cargo test"; Outcome = $testStatus; Log = "$env:RUNNER_TEMP\test.log" }
           )
 
-          $failedLogs = @()
+          $hasError =$false
           foreach ($c in$checks) {
             if ($c.Outcome -ne 'success' -and (Test-Path$c.Log)) {
               $content = Get-Content$c.Log -Raw
-              if (-not [string]::IsNullOrWhiteSpace($content)) {$failedLogs += "### ❌ Error: $($c.Name)"
-                $failedLogs += '```text'
-                $failedLogs += "Repo   : ${{ github.repository }}"
-                $failedLogs += "Ref    : ${{ github.ref_name }} ($shortSha)"
-                $failedLogs += "Rust   : $rustcVer"
-                $failedLogs += "Step   : $($c.Name)"
-                $failedLogs += "---"
-                $failedLogs += $content.TrimEnd()$failedLogs += '```'
-                $failedLogs += ""
+              if (-not [string]::IsNullOrWhiteSpace($content)) {
+                if (-not $hasError) {$summary.Add("## Detail Error (Siap Copy-Paste)")
+                  $summary.Add("")
+                  $hasError =$true
+                }
+                $summary.Add("### Error: $($c.Name)")
+                $summary.Add('```text')
+                $summary.Add("Repo   : ${{ github.repository }}")
+                $summary.Add("Ref    : ${{ github.ref_name }} ($shortSha)")
+                $summary.Add("Rust   : $rustcVer")
+                $summary.Add("Step   : $($c.Name)")
+                $summary.Add("---")
+                $summary.Add($content.TrimEnd())$summary.Add('```')
+                $summary.Add("")
               }
             }
           }
 
-          if ($failedLogs.Count -gt 0) {
-            $summary += "## Detail Error (Siap Copy-Paste)"
-            $summary += ""
-            $summary += $failedLogs
-          } else {
-            $summary += "> ✅ Semua pemeriksaan lolos tanpa error."
+          if (-not $hasError) {
+            $summary.Add("> Semua pemeriksaan lolos tanpa error.")
           }
 
           $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
