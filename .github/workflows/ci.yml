@@ -44,14 +44,13 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $fmtStatus    = "${{ steps.fmt.outcome }}"
+          $fmtStatus = "${{ steps.fmt.outcome }}"
           $clippyStatus = "${{ steps.clippy.outcome }}"
-          $testStatus   = "${{ steps.test.outcome }}"
-          $rustcVer     = (rustc --version)
-          $shortSha     = "${{ github.sha }}".Substring(0, 7)
+          $testStatus = "${{ steps.test.outcome }}"
+          $rustcVer = (rustc --version)
+          $shortSha = "${{ github.sha }}".Substring(0, 7)
 
-          $summary = [System.Collections.Generic.List[string]]::new()
-          $summary.Add("## CI Summary — ``agy-top``")
+          $summary = [System.Collections.Generic.List[string]]::new()$summary.Add("## CI Summary — agy-top")
           $summary.Add("")
           $summary.Add("| Konteks | Detail |")
           $summary.Add("| :--- | :--- |")
@@ -73,24 +72,23 @@ jobs:
             @{ Name = "cargo test"; Outcome = $testStatus; Log = "$env:RUNNER_TEMP\test.log" }
           )
 
-          $hasError =$false
-          foreach ($c in$checks) {
-            if ($c.Outcome -ne 'success' -and (Test-Path$c.Log)) {
-              $content = Get-Content$c.Log -Raw
+          $hasError = $false
+          foreach ($c in $checks) {
+            if ($c.Outcome -ne 'success' -and (Test-Path $c.Log)) {
+              $content = Get-Content $c.Log -Raw
               if (-not [string]::IsNullOrWhiteSpace($content)) {
                 if (-not $hasError) {$summary.Add("## Detail Error (Siap Copy-Paste)")
                   $summary.Add("")
-                  $hasError =$true
+                  $hasError = $true
                 }
                 $summary.Add("### Error: $($c.Name)")
                 $summary.Add('```text')
-                $summary.Add("Repo   : ${{ github.repository }}")
-                $summary.Add("Ref    : ${{ github.ref_name }} ($shortSha)")
-                $summary.Add("Rust   : $rustcVer")
-                $summary.Add("Step   : $($c.Name)")
+                $summary.Add("Repo : ${{ github.repository }}")
+                $summary.Add("Ref  : ${{ github.ref_name }} ($shortSha)")
+                $summary.Add("Rust : $rustcVer")
+                $summary.Add("Step : $($c.Name)")
                 $summary.Add("---")
-                $summary.Add($content.TrimEnd())
-                $summary.Add('```')
+                $summary.Add($content.TrimEnd())$summary.Add('```')
                 $summary.Add("")
               }
             }
