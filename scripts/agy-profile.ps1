@@ -65,6 +65,46 @@ function Register-AgyAliases {
     }
 }
 
+function Resolve-AgyModelShortcut {
+    param(
+        [string]$Alias,
+        [string]$Level
+    )
+    $a = $Alias.TrimStart('-').ToLowerInvariant()
+    $lvl = if ($Level) { $Level.ToLowerInvariant() } else { "" }
+    $validLevels = @("low", "medium", "high", "xhigh")
+
+    $map = @{
+        "helium"   = @{ Prefix = "gemini-helium";     Default = "medium" }
+        "hydrogen" = @{ Prefix = "gemini-4-hydrogen"; Default = "medium" }
+        "neon"     = @{ Prefix = "gemini-4-neon";     Default = "medium" }
+        "carbon"   = @{ Prefix = "gemini-4-carbon";   Default = "medium" }
+        "argon"    = @{ Prefix = "gemini-4-argon";    Default = "medium" }
+        "3.8"      = @{ Prefix = "gemini-3.8-flash";  Default = "medium" }
+        "3.7"      = @{ Prefix = "gemini-3.7-flash";  Default = "medium" }
+        "3.6"      = @{ Prefix = "gemini-3.6-flash";  Default = "medium" }
+        "flash"    = @{ Prefix = "gemini-3.8-flash";  Default = "medium" }
+        "pro"      = @{ Prefix = "gemini-3.1-pro";    Default = "high" }
+        "3.1"      = @{ Prefix = "gemini-3.1-pro";    Default = "high" }
+    }
+
+    if (-not $map.ContainsKey($a)) { return $null }
+
+    $entry = $map[$a]
+    $consumed = 1
+    if ($lvl -and ($validLevels -contains $lvl)) {
+        $chosenLevel = $lvl
+        $consumed = 2
+    } else {
+        $chosenLevel = $entry.Default
+    }
+
+    return @{
+        ModelId  = "$($entry.Prefix)-$chosenLevel"
+        Consumed = $consumed
+    }
+}
+
 function Start-AgyProject {
     param(
         [int]$Nomor,
@@ -76,14 +116,48 @@ function Start-AgyProject {
         Write-Host "Slot agy$Nomor belum terdaftar. Gunakan: agy-set $Nomor" -ForegroundColor Red
         return
     }
+
     $item = $map[$Nomor]
+    $prevKey = $env:GEMINI_API_KEY
     $env:GEMINI_API_KEY = $item.Key
+
+    # File JSON sementara agar lolos bug quoting PowerShell 5.1 tanpa mengubah settings.json
+    $tmpSettings = Join-Path $env:TEMP "agy-provider-$PID.json"
+    [IO.File]::WriteAllText($tmpSettings, '{"modelProvider":"gemini"}', (New-Object Text.UTF8Encoding $false))
+
+    $cliArgs = @("--settings", $tmpSettings)
+    $selectedLabel = "default"
+
+    if ($ExtraArgs -and $ExtraArgs.Count -gt 0) {
+        $first = $ExtraArgs[0]
+        $second = if ($ExtraArgs.Count -gt 1) { $ExtraArgs[1] } else { "" }
+        $resolved = Resolve-AgyModelShortcut -Alias $first -Level $second
+
+        if ($resolved) {
+            $cliArgs += @("--model", $resolved.ModelId)
+            $selectedLabel = $resolved.ModelId
+            if ($ExtraArgs.Count -gt $resolved.Consumed) {
+                $cliArgs += $ExtraArgs[$resolved.Consumed..($ExtraArgs.Count - 1)]
+            }
+        } else {
+            $cliArgs += $ExtraArgs
+        }
+    }
+
     Write-AgySession -Slot $Nomor -Item $item
-    Write-Host "[Antigravity CLI] Aktif -> agy$Nomor | Project: $($item.Project) | Akun: $($item.Akun)" -ForegroundColor Cyan
+    Write-Host "[Antigravity CLI] Aktif -> agy$Nomor | Project: $($item.Project) | Akun: $($item.Akun) | Model: $selectedLabel" -ForegroundColor Cyan
+    if ($selectedLabel -match 'helium') { Write-Host '  [Info] Gemini Helium belum tersedia di jalur API key; agy akan fallback ke model default.' -ForegroundColor Yellow }
+
     try {
-        agy @ExtraArgs
+        agy @cliArgs
     } finally {
         Clear-AgySession -OwnerPid $PID
+        Remove-Item $tmpSettings -Force -ErrorAction SilentlyContinue
+        if ($null -eq $prevKey) {
+            Remove-Item Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
+        } else {
+            $env:GEMINI_API_KEY = $prevKey
+        }
     }
 }
 
