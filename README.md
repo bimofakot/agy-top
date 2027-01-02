@@ -24,12 +24,13 @@
 
 ## Fitur Utama
 
-* **Status Sesi & Reset Kuota Live** — Menampilkan slot aktif (`agy1`–`agyN`), nama project, akun/label, model aktif *real-time* dari log CLI, dan *countdown* reset harian (00:00 Pacific Time — otomatis `15:00 WIB` saat PST / `14:00 WIB` saat PDT).
-* **Grafik RPM Braille Resolusi Tinggi** — Memantau laju request per menit dengan kurva halus bergradasi warna otomatis (hijau → kuning → merah).
-* **Monitor Model Free Tier & Kuota** — Indikator status (`READY`, `503`, `429`), durasi blokir akurat dari `retryDelay`, serta tampilan `req:X/Y` dan mini progress bar saat batas kuota harian (`quotaValue`) terdeteksi.
-* **Event Feed Interaktif** — Pewarnaan otomatis per jenis event (`[429]`, `[503]`, `[MDL]`, `[INF]`, `[SYS]`), filter cepat (`ALL` / `ERR` / `MDL`), dan jeda sementara (`LIVE` / `PAUSED`).
-* **Multi-Tema & Adaptif** — 3 tema warna (`Midnight`, `Nord`, `Classic`) dengan *border* membulat, spinner *live*, sorotan panel aktif, dan peringatan ukuran minimum terminal agar tampilan tetap rapi.
-* **Watcher Dinamis & Aman** — Otomatis mengikuti file `cli-*.log` terbaru (dengan *fallback* ke `language_server.log`), menyimpan API key secara lokal di `api-keys.json` tanpa pernah dikirim ke mana pun.
+* **Status Sesi & Reset Kuota Live** — Menampilkan slot aktif (`agy1`–`agyN`), nama project, akun/label, model aktif *real-time* dari log CLI, *countdown* reset harian (00:00 Pacific Time — otomatis `15:00 WIB` saat PST / `14:00 WIB` saat PDT), serta bar **siklus reset** harian.
+* **Grafik RPM Braille & Statistik Distribusi** — Memantau laju request per menit (beserta `peak`) dengan kurva halus bergradasi warna otomatis (hijau → kuning → merah), dilengkapi panel **Distribusi & Statistik** per model dan *uptime*.
+* **Monitor Model Free Tier & Kuota** — Indikator status (`IDLE`, `OK`, `503`, `429`), durasi blokir akurat dari `retryDelay`, serta tampilan `req:X/Y` dan mini progress bar saat batas kuota harian (`quotaValue`) terdeteksi.
+* **Event Feed Interaktif & Bebas Duplikat** — Pewarnaan otomatis per jenis event (`[429]`, `[503]`, `[MDL]`, `[INF]`, `[END]`, `[SYS]`), deduplikasi `[MDL]` berulang saat startup, pengelompokan event sama (`(x2)`, `(x3)`), filter cepat (`ALL` / `ERR` / `MDL`), scroll riwayat, dan jeda sementara (`LIVE` / `PAUSED`).
+* **8 Tema Warna + Preferensi Tersimpan** — Mendukung `Midnight (Dark)`, `Daylight (Light)`, `Nord`, `Dracula`, `Gruvbox`, `Tokyo Night`, `Classic`, dan `Auto (Transparent)` lengkap dengan *live preview*, dukungan `NO_COLOR`, dan penyimpanan tema otomatis di `agy-top-prefs.json`.
+* **Pemilih Slot Berpencarian (`S`)** — Kelola dan intip daftar slot (`agy1`–`agyN`) secara cepat lewat popup pencarian langsung (*live search*).
+* **Watcher Multi-Log Dinamis & Aman** — Otomatis memantau seluruh `cli-*.log` sejak reset harian terakhir (dengan *fallback* ke `language_server.log`), mendeteksi panggilan API generasi `/v1internal:` dari `http_helpers.go`, dan menyimpan API key secara lokal di `api-keys.json` tanpa pernah dikirim ke mana pun.
 
 ## Prasyarat
 
@@ -86,14 +87,13 @@ agy-top
 
 | Tombol | Fungsi |
 | :--- | :--- |
-| `Q` / `Esc` | Keluar dari `agy-top` (menutup popup bantuan jika sedang terbuka) |
-| `R` | Reset hitungan & status lokal |
-| `1`–`5` / `0` | Intip detail slot `agy1`–`agy5` / kembali ke mode `Live` |
-| `Tab` | Pindah fokus panel `Models` / `Events` |
-| `j` / `k` atau `↑` / `↓` | Pilih baris model |
+| `Q` / `Esc` | Keluar dari `agy-top` (atau menutup popup yang sedang terbuka) |
+| `S` | Buka pemilih slot (`agy1`–`agyN`) dengan pencarian langsung |
+| `T` | Buka pemilih tema dengan *live preview* (8 tema) |
 | `F` | Filter event feed: `ALL` → `ERR` → `MDL` |
 | `Space` | Jeda / lanjutkan tampilan feed (`LIVE` / `PAUSED`) |
-| `T` | Ganti tema (`Midnight` / `Nord` / `Classic`) |
+| `↑` / `↓` / *Scroll* | Geser riwayat `LIVE Events` |
+| `R` | Reset hitungan & status lokal |
 | `?` | Buka / tutup popup bantuan lengkap |
 
 ## Konfigurasi Lokal
@@ -104,6 +104,7 @@ Seluruh data lokal disimpan di `%USERPROFILE%\.gemini\antigravity-cli\`:
 | :--- | :--- |
 | `api-keys.json` | Daftar slot `Project`, `Akun` / label, dan `Key` (diabaikan oleh Git) |
 | `active-session.json` | Metadata sesi slot yang sedang berjalan (dibersihkan otomatis saat keluar) |
+| `agy-top-prefs.json` | Preferensi lokal pengguna (tema terakhir yang dipilih) |
 | `log\cli-*.log` | Sumber log *real-time* yang dipantau `agy-top` |
 
 ## Build dari Source

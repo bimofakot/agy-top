@@ -10,23 +10,27 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/).
 ## [0.0.2] - 2027-01-01
 
 ### Added
-- Grafik **Braille High-Res RPM** dengan gradasi warna otomatis (hijau → kuning → merah).
-- Sistem 3 tema warna terpusat (`Midnight`, `Nord`, `Classic`) yang bisa diganti instan dengan tombol `T`.
-- Navigasi & kontrol interaktif: sorotan panel aktif (`Tab`), pemilihan baris model (`j`/`k` atau `↑`/`↓`), filter event feed (`F`: `ALL`/`ERR`/`MDL`), jeda feed (`Space`: `LIVE`/`PAUSED`), dan popup bantuan keyboard (`?`).
+- Grafik **Braille High-Res RPM** (dengan indikator `peak`) dan panel **Distribusi & Statistik** per model beserta *uptime*.
+- Bar **siklus reset** harian menuju 00:00 Pacific Time.
+- Sistem **8 tema warna** (`Midnight (Dark)`, `Daylight (Light)`, `Nord`, `Dracula`, `Gruvbox`, `Tokyo Night`, `Classic`, `Auto (Transparent)`) lewat popup pemilih `T` dengan *live preview*, dukungan `NO_COLOR`, dan penyimpanan preferensi di `agy-top-prefs.json`.
+- Popup pemilih slot (`S`) dengan kotak pencarian langsung untuk mengelola banyak akun (`agy1`–`agyN`).
+- Panel `LIVE Events` dengan pengelompokan duplikat (`(x2)`, `(x3)`), scroll riwayat (`↑`/`↓`/mouse scroll), filter cepat (`F`: `ALL`/`ERR`/`MDL`), jeda feed (`Space`: `LIVE`/`PAUSED`), dan popup bantuan (`?`).
 - Peringatan ukuran minimum terminal agar layout tidak rusak saat panel *split-pane* diperkecil.
-- Pembacaan batas kuota harian (`quotaValue`) dari log `429` dengan tampilan `req:X/Y` dan mini progress bar.
-- Unit test `parse_glog_line` (`#[cfg(test)]`) di `src/watcher.rs` untuk validasi `429`, `retryDelay`, `quotaValue`, filter *false positive* `503`, dan event request aktif.
+- Pembacaan batas kuota harian (`quotaValue`) dan format JSON/plain `retryDelay` dari log `429` dengan tampilan `req:X/Y` dan mini progress bar.
+- Unit test `parse_glog_line` (`#[cfg(test)]`) di `src/watcher.rs` (6 test: `429`, JSON `retryDelay`, filter *false positive* `503`, `503` asli, request aktif, dan filter `http_helpers.go`).
 
 ### Fixed
+- Memantau seluruh file `cli-*.log` sejak reset harian terakhir (bukan hanya 1 file terbaru).
+- Mendeteksi panggilan API generasi `/v1internal:` dari `http_helpers.go` serta mengabaikan panggilan startup (`loadCodeAssist`, `fetchAvailableModels`).
+- Mencegah spam duplikat event `[MDL]` dari `model_config_manager.go` saat startup.
 - Memperketat deteksi error `503` agar tidak memicu *false positive* dari ID log percakapan.
 - Membaca `retryDelay` langsung dari log `429` agar durasi blokir akurat (tidak lagi *hardcode* 1 jam) dengan format waktu yang lebih mudah dibaca (`13h14m05s`).
-- Mengaktifkan penghitung `RPM` dan `req` melalui event log request aktif.
 - Label waktu reset WIB kini dinamis mengikuti *Daylight Saving Time* (`15:00 WIB` saat PST, `14:00 WIB` saat PDT).
 - Filter `KeyEventKind::Press` di Windows Terminal agar satu tekanan tombol tidak terpicu dua kali.
 
 ### Changed
 - Versi header kini dibaca otomatis dari `Cargo.toml` (`env!("CARGO_PKG_VERSION")`).
-- Penamaan & deskripsi diubah menjadi universal (bebas menggunakan API key milikmu, tidak terikat satu penyedia tertentu).
+- Penamaan & deskripsi diubah menjadi universal (`api-keys.json`, bebas menggunakan API key milikmu).
 - Workflow `release.yml` otomatis membaca versi dari `Cargo.toml`, membuat tag, dan menerbitkan rilis saat push ke `main`.
 
 ## [0.0.1] - 2026-12-31
